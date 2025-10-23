@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Undangan Pernikahan Zeldi & Fitria</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome CDN (for icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" xintegrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <!-- CDN untuk Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        // Kustomisasi Tailwind Theme
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'peach': {
+                            50: '#fff7f5',
+                            100: '#ffefeb',
+                            200: '#ffd8d0',
+                            300: '#ffc1b4',
+                            400: '#ffa28e',
+                            500: '#ff8367', // Main Peach/Coral
+                            600: '#e66245',
+                            700: '#c04a2c',
+                            800: '#993d25',
+                            900: '#7d3321',
+                        },
+                        'glam': {
+                            300: '#f7e9c3',
+                            500: '#c9a95e', // Gold/Glam accent
+                            700: '#a3843b',
+                        }
+                    },
+                    fontFamily: {
+                        'playfair': ['"Playfair Display"', 'serif'],
+                        'montserrat': ['"Montserrat"', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'montserrat', sans-serif;
+            background-color: #fff7f5; /* bg-peach-50 */
+            color: #7d3321; /* text-peach-900 */
+            overflow-x: hidden;
+            /* Sembunyikan scrollbar utama saat cover ditampilkan */
+            overflow-y: hidden;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'playfair', serif;
+        }
+
+        /* Styling untuk Cover/Hero Awal */
+        #cover {
+            background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('https://lh3.googleusercontent.com/d/1PAMh16g3fN_GdK8uDP82QmaTv7Iqpf_E');
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            /* Efek parallax ringan */
+            background-attachment: fixed;
+        }
+
+        /* Animasi Scroll Halus (Fade Up) */
+        .reveal-on-scroll {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 1s ease-out, transform 0.8s ease-out;
+            will-change: opacity, transform;
+        }
+
+        .reveal-on-scroll.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Styling Tombol Musik */
+        #music-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            background-color: rgba(201, 169, 94, 0.8); /* bg-glam-500 with opacity */
+            color: white;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            display: none; /* Tampil setelah cover dibuka */
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+         #music-toggle.playing .fa-play {
+            display: none;
+        }
+        #music-toggle:not(.playing) .fa-pause {
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- 1. Cover / Halaman Pembuka -->
+    <div id="cover" class="fixed top-0 left-0 w-full h-full z-50 flex flex-col justify-center items-center text-center p-6 text-white">
+        <div class="reveal-on-scroll visible"> <!-- Selalu terlihat di cover -->
+            <h3 class="font-montserrat text-lg md:text-xl tracking-wider">THE WEDDING OF</h3>
+            <h1 class="font-playfair text-6xl md:text-8xl my-6" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">
+                Zeldi & Fitria
+            </h1>
+            <p class="font-montserrat text-lg md:text-xl font-light">21 . 12 . 2025</p>
+
+            <div class="mt-12">
+                <p class="text-sm font-light mb-4">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+                <button id="open-invitation" class="bg-glam-500 text-white font-montserrat font-medium py-3 px-8 rounded-full shadow-lg hover:bg-glam-700 transition-all duration-300 ease-in-out transform hover:scale-105">
+                    <i class="fas fa-envelope-open mr-2"></i>
+                    Buka Undangan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Konten Utama (Awalnya tersembunyi) -->
+    <main id="main-content" class="hidden">
+        
+        <!-- Background Music -->
+        <audio id="background-music" loop>
+             <!-- Menggunakan lagu placeholder umum, ganti dengan link MP3 Anda jika ada -->
+            <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+            Your browser does not support the audio element.
+        </audio>
+
+        <!-- Tombol Kontrol Musik -->
+        <button id="music-toggle" class="playing">
+            <i class="fas fa-pause"></i>
+            <i class="fas fa-play"></i>
+        </button>
+
+        <!-- Bagian Pengantin -->
+        <section class="min-h-screen py-20 px-6 flex flex-col items-center justify-center text-center bg-peach-50">
+            <div class="reveal-on-scroll">
+                <p class="font-montserrat text-lg text-peach-700 mb-8">
+                    "Dan di antara tanda-tanda (kebesaran)-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang."
+                    <br>
+                    (QS. Ar-Rum: 21)
+                </p>
+
+                <div class="w-full max-w-4xl mx-auto mt-16">
+                    <!-- Pengantin Pria -->
+                    <div class="mb-12">
+                        <h2 class="font-playfair text-5xl text-glam-500 mb-4">Zeldi Nugroho</h2>
+                        <h4 class="font-montserrat text-lg text-peach-800 font-medium">( zeldi )</h4>
+                        <p class="font-montserrat text-base text-peach-700 mt-3">
+                            Putra dari Bpk. Alm. H. Drs. Muchanan Aguston <br> & Ibu Alm. Hj. Umamudah
+                        </p>
+                    </div>
+
+                    <div class="my-10 text-6xl text-glam-500 font-playfair">&</div>
+
+                    <!-- Pengantin Wanita -->
+                    <div class="mb-12">
+                         <h2 class="font-playfair text-5xl text-glam-500 mb-4">Fitria adhi yulianti</h2>
+                        <h4 class="font-montserrat text-lg text-peach-800 font-medium">( ria adara )</h4>
+                        <p class="font-montserrat text-base text-peach-700 mt-3">
+                            Putri dari Bpk. Purnomo edy susanto <br> & Ibu R. rr. Retno adiastuti
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian Acara & Countdown -->
+        <section class="py-24 px-6 text-center bg-peach-100">
+            <div class="reveal-on-scroll">
+                <h2 class="font-playfair text-4xl md:text-5xl text-peach-800 mb-12">Save The Date</h2>
+                
+                <!-- Countdown Timer -->
+                <div id="countdown" class="flex justify-center space-x-3 md:space-x-6 max-w-lg mx-auto mb-16">
+                    <div class="bg-white p-4 md:p-6 rounded-lg shadow-lg w-1/4">
+                        <div id="days" class="text-3xl md:text-5xl font-bold text-glam-500">00</div>
+                        <div class="text-sm md:text-base text-peach-700 mt-1">Hari</div>
+                    </div>
+                    <div class="bg-white p-4 md:p-6 rounded-lg shadow-lg w-1/4">
+                        <div id="hours" class="text-3xl md:text-5xl font-bold text-glam-500">00</div>
+                        <div class="text-sm md:text-base text-peach-700 mt-1">Jam</div>
+                    </div>
+                    <div class="bg-white p-4 md:p-6 rounded-lg shadow-lg w-1/4">
+                        <div id="minutes" class="text-3xl md:text-5xl font-bold text-glam-500">00</div>
+                        <div class="text-sm md:text-base text-peach-700 mt-1">Menit</div>
+                    </div>
+                    <div class="bg-white p-4 md:p-6 rounded-lg shadow-lg w-1/4">
+                        <div id="seconds" class="text-3xl md:text-5xl font-bold text-glam-500">00</div>
+                        <div class="text-sm md:text-base text-peach-700 mt-1">Detik</div>
+                    </div>
+                </div>
+
+                <!-- Detail Acara -->
+                <div class="bg-white max-w-xl mx-auto rounded-xl shadow-xl p-8 md:p-10">
+                    <i class="fas fa-church text-4xl text-glam-500 mb-5"></i>
+                    <h3 class="font-playfair text-3xl text-peach-800 mb-4">Akad Nikah</h3>
+                    <p class="font-montserrat text-lg font-medium text-peach-700">
+                        Minggu, 21 Desember 2025
+                    </p>
+                    <p class="font-montserrat text-base text-peach-600 mb-6">
+                        Pukul 09:00 WIB
+                    </p>
+                    <p class="font-montserrat text-base text-peach-700 leading-relaxed">
+                        Bertempat di:
+                        <br>
+                        <strong>Masjid Jami Al Muttaqin Komplek Hankam Cibubur, Kelapa Dua Wetan, Ciracas, Jakarta Timur</strong>
+                    </p>
+                </div>
+
+                <!-- Catatan untuk Tamu -->
+                <div class="mt-12 reveal-on-scroll">
+                     <h3 class="font-playfair text-2xl text-peach-800 mb-4">Catatan Untuk Tamu</h3>
+                     <div class="bg-glam-300 text-glam-700 max-w-md mx-auto p-4 rounded-lg shadow-inner">
+                         <i class="fas fa-tshirt mr-2"></i>
+                         <span class="font-montserrat font-semibold">Dress Code: PUTIH</span>
+                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian Lokasi / Peta -->
+        <section class="py-24 px-6 text-center bg-peach-50">
+            <div class="reveal-on-scroll">
+                <h2 class="font-playfair text-4xl md:text-5xl text-peach-800 mb-8">Lokasi Acara</h2>
+                <p class="font-montserrat text-base text-peach-700 max-w-xl mx-auto mb-8">
+                    Masjid Jami Al Muttaqin Komplek Hankam Cibubur, Kelapa Dua Wetan, Ciracas, Jakarta Timur
+                </p>
+
+                <!-- Google Maps Embed -->
+                <div class="max-w-4xl mx-auto rounded-xl shadow-xl overflow-hidden border-4 border-white">
+                    <iframe 
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3965.269229712128!2d106.8858807759089!3d-6.358941862198083!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69ecf736021481%3A0xe1045b4c59a3560b!2sMasjid%20Jami%20Al-Muttaqin!5e0!3m2!1sen!2sid!4v1700000000000!5m2!1sen!2sid" 
+                        width="100%" 
+                        height="450" 
+                        style="border:0;" 
+                        allowfullscreen="" 
+                        loading="lazy" 
+                        referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
+                </div>
+
+                <a href="https://maps.app.goo.gl/9bB2y7tCK3ebMGJHv" target="_blank" rel="noopener noreferrer" class="inline-block mt-8 bg-glam-500 text-white font-montserrat font-medium py-3 px-8 rounded-full shadow-lg hover:bg-glam-700 transition-all duration-300 ease-in-out transform hover:scale-105">
+                    <i class="fas fa-map-marked-alt mr-2"></i>
+                    Buka Google Maps
+                </a>
+            </div>
+        </section>
+
+        <!-- Bagian RSVP & Ucapan -->
+        <section class="py-24 px-6 text-center bg-peach-100">
+            <div class="max-w-xl mx-auto reveal-on-scroll">
+                <h2 class="font-playfair text-4xl md:text-5xl text-peach-800 mb-8">Konfirmasi Kehadiran</h2>
+                <p class="font-montserrat text-base text-peach-700 mb-8">
+                    Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir untuk memberikan doa restu.
+                </p>
+
+                <form id="rsvp-form" class="text-left space-y-5">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-peach-800 mb-1">Nama</label>
+                        <input type="text" id="name" name="name" required class="w-full px-4 py-2 border border-peach-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-glam-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-peach-800 mb-2">Konfirmasi Kehadiran</label>
+                        <div class="flex space-x-4">
+                            <label class="flex items-center">
+                                <input type="radio" name="attendance" value="hadir" class="text-glam-500 focus:ring-glam-500">
+                                <span class="ml-2 text-peach-800">Ya, Saya akan hadir</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="attendance" value="tidak" class="text-glam-500 focus:ring-glam-500" checked>
+                                <span class="ml-2 text-peach-800">Maaf, tidak bisa</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="attendance-count-wrapper" class="hidden">
+                        <label for="count" class="block text-sm font-medium text-peach-800 mb-1">Jumlah Kehadiran</label>
+                        <select id="count" name="count" class="w-full px-4 py-2 border border-peach-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-glam-500 focus:border-transparent">
+                            <option value="1">1 Orang</option>
+                            <option value="2">2 Orang</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="message" class="block text-sm font-medium text-peach-800 mb-1">Ucapan & Doa</label>
+                        <textarea id="message" name="message" rows="4" placeholder="Tuliskan doa dan ucapan Anda untuk kami..." class="w-full px-4 py-2 border border-peach-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-glam-500 focus:border-transparent"></textarea>
+                    </div>
+
+                    <div class="text-center pt-4">
+                        <button type="submit" class="bg-glam-500 text-white font-montserrat font-medium py-3 px-10 rounded-full shadow-lg hover:bg-glam-700 transition-all duration-300 ease-in-out transform hover:scale-105">
+                            <i class="fas fa-paper-plane mr-2"></i>
+                            Kirim Ucapan
+                        </button>
+                    </div>
+                </form>
+                
+                <div id="form-success" class="hidden mt-6 p-4 bg-glam-300 text-glam-700 rounded-lg font-medium">
+                    Terima kasih atas konfirmasi dan ucapannya!
+                </div>
+
+                <!-- Placeholder untuk Tampilan Ucapan (Guest Book) -->
+                <div class="mt-16 text-left max-w-xl mx-auto">
+                    <h3 class="font-playfair text-3xl text-peach-800 mb-6 text-center">Buku Tamu</h3>
+                    <div id="guestbook-entries" class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                        <!-- Entri tamu akan dimuat di sini oleh JavaScript -->
+                        <div id="loading-guestbook" class="text-center text-peach-700">
+                            <i class="fas fa-spinner fa-spin mr-2"></i>
+                            Memuat ucapan...
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Footer / Penutup -->
+        <footer class="py-20 px-6 text-center bg-peach-50">
+            <div class="reveal-on-scroll">
+                <p class="font-montserrat text-lg text-peach-700 mb-6">
+                    Merupakan suatu kebahagiaan bagi kami atas kehadiran dan doa restu Bapak/Ibu/Saudara/i sekalian.
+                </p>
+                <h3 class="font-montserrat text-xl text-peach-800 mb-8">Terima Kasih,</h3>
+                <h2 class="font-playfair text-6xl text-glam-500">
+                    Zeldi & Fitria
+                </h2>
+            </div>
+        </footer>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- PENGATURAN SUPABASE ---
+            // GANTI DENGAN URL DAN ANON KEY PROYEK SUPABASE ANDA
+            const SUPABASE_URL = 'https://vpyyxnlsfofogfqcllsd.supabase.co'; 
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZweXl4bmxzZm9mb2dmcWNsbHNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjExOTgwNTAsImV4cCI6MjA3Njc3NDA1MH0.7AJzoI4yhLYxOgPQzyq_NkUV_FhT833sKU59sHuGzZQ'; 
+
+            // Inisialisasi Klien Supabase
+            let supabase;
+            if (SUPABASE_URL !== 'https://MASUKKAN_URL_PROYEK_ANDA.supabase.co' && SUPABASE_KEY !== 'MASUKKAN_KUNCI_ANON_ANDA') {
+                try {
+                    // PERBAIKAN: Gunakan window.supabase untuk mengakses global object dari CDN
+                    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                } catch (e) {
+                    console.error("Supabase initialization error: ", e);
+                }
+            } else {
+                console.warn("Harap masukkan URL dan Kunci Supabase Anda.");
+            }
+            
+            // Variabel Global
+            const openButton = document.getElementById('open-invitation');
+            const cover = document.getElementById('cover');
+            const mainContent = document.getElementById('main-content');
+            const audio = document.getElementById('background-music');
+            const musicToggle = document.getElementById('music-toggle');
+            const guestbook = document.getElementById('guestbook-entries');
+            const loadingGuestbook = document.getElementById('loading-guestbook');
+
+            // 1. Membuka Undangan
+            openButton.addEventListener('click', () => {
+                // 1. Mulai musik
+                audio.play().catch(error => console.log("Autoplay ditolak oleh browser, butuh interaksi pengguna."));
+                
+                // 2. Transisi fade out untuk cover
+                cover.style.transition = 'opacity 1s ease-out, transform 1s ease-out';
+                cover.style.opacity = '0';
+                cover.style.transform = 'translateY(-100%)';
+                
+                // 3. Tampilkan konten utama
+                mainContent.classList.remove('hidden');
+                
+                // 4. Izinkan body di-scroll
+                document.body.style.overflowY = 'auto';
+
+                // 5. Tampilkan tombol musik
+                musicToggle.style.display = 'flex';
+
+                // 6. Hapus cover dari DOM setelah transisi selesai
+                setTimeout(() => {
+                    cover.remove();
+                }, 1000);
+
+                // 7. Mulai animasi scroll
+                initScrollAnimations();
+                
+                // 8. Muat data ucapan dari Supabase
+                loadGuestbookEntries();
+            });
+
+            // 2. Kontrol Tombol Musik
+            musicToggle.addEventListener('click', () => {
+                if (audio.paused) {
+                    audio.play();
+                    musicToggle.classList.add('playing');
+                } else {
+                    audio.pause();
+                    musicToggle.classList.remove('playing');
+                }
+            });
+
+            // 3. Countdown Timer
+            const targetDate = new Date("2025-12-21T09:00:00").getTime();
+            
+            const countdownInterval = setInterval(() => {
+                const now = new Date().getTime();
+                const distance = targetDate - now;
+
+                if (distance < 0) {
+                    clearInterval(countdownInterval);
+                    document.getElementById("countdown").innerHTML = "<div class='w-full text-center text-xl font-bold text-glam-500'>Acara Telah Berlangsung</div>";
+                    return;
+                }
+
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                document.getElementById("days").innerText = days.toString().padStart(2, '0');
+                document.getElementById("hours").innerText = hours.toString().padStart(2, '0');
+                document.getElementById("minutes").innerText = minutes.toString().padStart(2, '0');
+                document.getElementById("seconds").innerText = seconds.toString().padStart(2, '0');
+
+            }, 1000);
+            
+            // 4. Logika Form RSVP (Diperbarui dengan Supabase)
+            const rsvpForm = document.getElementById('rsvp-form');
+            const attendanceRadios = document.querySelectorAll('input[name="attendance"]');
+            const countWrapper = document.getElementById('attendance-count-wrapper');
+            const formSuccess = document.getElementById('form-success');
+            // const guestbook = document.getElementById('guestbook-entries'); // Sudah didefinisikan di atas
+
+            attendanceRadios.forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    if (e.target.value === 'hadir') {
+                        countWrapper.classList.remove('hidden');
+                    } else {
+                        countWrapper.classList.add('hidden');
+                    }
+                });
+            });
+
+            rsvpForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                if (!supabase) {
+                    alert("Koneksi database belum diatur. Harap periksa SUPABASE_URL dan SUPABASE_KEY dalam kode.");
+                    return;
+                }
+
+                // Ambil data form
+                const name = document.getElementById('name').value;
+                const message = document.getElementById('message').value;
+                const attendance_status = document.querySelector('input[name="attendance"]:checked').value;
+                const attendance_count = (attendance_status === 'hadir') ? document.getElementById('count').value : 0;
+
+                // Nonaktifkan tombol submit
+                const submitButton = rsvpForm.querySelector('button[type="submit"]');
+                submitButton.disabled = true;
+                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Mengirim...';
+
+                // Data object to be sent
+                const guestData = { 
+                    name: name, 
+                    attendance_status: attendance_status,
+                    attendance_count: parseInt(attendance_count, 10),
+                    message: message 
+                };
+                
+                // Log data for debugging
+                console.log("Mencoba mengirim data ke Supabase:", guestData);
+
+
+                // Kirim data ke Supabase
+                try {
+                    const { data, error } = await supabase
+                        .from('ucapan_tamu') // Pastikan nama tabel SAMA
+                        .insert([guestData]);
+
+                    if (error) {
+                        throw error;
+                    }
+
+                    // Tampilkan pesan sukses
+                    formSuccess.classList.remove('hidden');
+                    
+                    // Muat ulang data guestbook untuk menampilkan entri baru
+                    loadGuestbookEntries();
+
+                    // Reset form
+                    rsvpForm.reset();
+                    countWrapper.classList.add('hidden');
+
+                } catch (error) {
+                    // PERBAIKAN: Menambahkan console.log detail error
+                    console.error('Error sending RSVP:', error.message);
+                    console.error('Detail Error Supabase:', error);
+                    
+                    // PERBAIKAN: Deteksi error RLS (Row Level Security)
+                    if (error && error.code === '42501') {
+                        alert('Terjadi kesalahan keamanan database (RLS).\n\nIni BUKAN error kode, tapi masalah KONFIGURASI di Supabase.\n\nPastikan Anda telah mengaktifkan "Enable insert access for everyone" (Policy untuk INSERT) di pengaturan RLS tabel "ucapan_tamu" Anda.');
+                    } else {
+                        alert('Maaf, terjadi kesalahan saat mengirim ucapan.');
+                    }
+                } finally {
+                    // Aktifkan kembali tombol submit
+                    submitButton.disabled = false;
+                    submitButton.innerHTML = '<i class="fas fa-paper-plane mr-2"></i> Kirim Ucapan';
+                    
+                    // Sembunyikan pesan sukses setelah 5 detik
+                    setTimeout(() => formSuccess.classList.add('hidden'), 5000);
+                }
+            });
+
+
+            // 5. Fungsi BARU: Memuat data Guestbook dari Supabase
+            async function loadGuestbookEntries() {
+                if (!supabase) {
+                    loadingGuestbook.innerText = "Koneksi database belum diatur.";
+                    return;
+                }
+                
+                loadingGuestbook.style.display = 'block'; // Tampilkan loading
+                
+                // Hapus entri lama, tapi pertahankan elemen loading
+                while (guestbook.firstChild && guestbook.firstChild !== loadingGuestbook) {
+                    guestbook.removeChild(guestbook.firstChild);
+                }
+
+                try {
+                    // Ambil data, urutkan dari yang terbaru (created_at descending)
+                    const { data, error } = await supabase
+                        .from('ucapan_tamu')
+                        .select('*')
+                        .order('created_at', { ascending: false });
+
+                    if (error) {
+                        throw error;
+                    }
+
+                    loadingGuestbook.style.display = 'none'; // Sembunyikan loading
+
+                    if (data.length === 0) {
+                        guestbook.innerHTML = '<p class="text-center text-peach-600">Jadilah yang pertama memberi ucapan!</p>';
+                    } else {
+                        // Kosongkan guestbook sebelum diisi ulang
+                        guestbook.innerHTML = ''; 
+                        data.forEach(entry => {
+                            // Hanya tampilkan jika ada pesan
+                            if (entry.message && entry.message.trim() !== "") {
+                                const newEntry = document.createElement('div');
+                                newEntry.className = 'bg-white p-4 rounded-lg shadow';
+                                
+                                // Format tanggal
+                                const entryDate = new Date(entry.created_at).toLocaleDateString('id-ID', {
+                                    day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                                });
+
+                                newEntry.innerHTML = `
+                                    <h4 class="font-semibold text-peach-800">${entry.name}</h4>
+                                    <p class="text-sm text-gray-500 mb-2">${entryDate}</p>
+                                    <p class="font-montserrat text-peach-700">${entry.message}</p>
+                                `;
+                                guestbook.appendChild(newEntry);
+                            }
+                        });
+                    }
+
+                } catch (error) {
+                    console.error('Error loading guestbook:', error.message);
+                    guestbook.innerHTML = '<p class="text-center text-red-600">Gagal memuat ucapan.</p>';
+                }
+            }
+
+
+            // 6. Inisialisasi Animasi Scroll (sebelumnya nomor 5)
+            function initScrollAnimations() {
+                const scrollElements = document.querySelectorAll('.reveal-on-scroll');
+                
+                // Cek elemen yang sudah terlihat saat load (terutama di bagian atas)
+                scrollElements.forEach(el => {
+                    if(isElementInViewport(el)) {
+                        el.classList.add('visible');
+                    }
+                });
+
+                // Gunakan Intersection Observer untuk performa lebih baik
+                if ('IntersectionObserver' in window) {
+                    const observer = new IntersectionObserver((entries, observer) => {
+                        entries.forEach(entry => {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add('visible');
+                                observer.unobserve(entry.target);
+                            }
+                        });
+                    }, { threshold: 0.1 }); // Muncul saat 10% elemen terlihat
+
+                    scrollElements.forEach(el => {
+                        observer.observe(el);
+                    });
+                } else {
+                    // Fallback untuk browser lama (menggunakan event scroll)
+                    window.addEventListener('scroll', () => {
+                        scrollElements.forEach(el => {
+                            if (isElementInViewport(el) && !el.classList.contains('visible')) {
+                                el.classList.add('visible');
+                            }
+                        });
+                    });
+                }
+            }
+            
+            // Helper function untuk cek viewport
+            function isElementInViewport(el) {
+                const rect = el.getBoundingClientRect();
+                return (
+                    rect.top >= 0 &&
+                    rect.left >= 0 &&
+                    rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) &&
+                    rect.right <= (window.innerWidth || document.documentElement.clientWidth)
+                ) || (
+                    rect.top < (window.innerHeight || document.documentElement.clientHeight) && rect.bottom >= 0
+                );
+            }
+
+            // Panggil initScrollAnimations() jika cover tidak ada (untuk debugging)
+            // if (!cover) {
+            //     initScrollAnimations();
+            //     mainContent.classList.remove('hidden');
+            //     document.body.style.overflowY = 'auto';
+            //     musicToggle.style.display = 'flex';
+            // }
+        });
+    </script>
+
+</body>
+</html>
